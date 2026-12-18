@@ -1,12 +1,14 @@
 # WireGuard 单节点配置指南
 
-如果目标是让一部手机通过自己控制的出口上网，可以先完成这一条路线。这里的规则只用于自己信任的设备；如向外部分发，需另行隔离云内网和元数据服务，并给每位使用者独立授权。安装 WireGuard 的每台终端需要自己的密钥。双节点 Hysteria 2 使用不同的客户端配置，两个方案可以独立部署。
+[返回首页](../README.md) · [AWS Lightsail 准备步骤](实操指南.md#1-准备-aws-账户和云主机)
+
+本例让一台受信任的设备通过一台 Ubuntu 主机访问 IPv4 网络。每台终端使用独立密钥。向其他人提供访问前，需隔离云内网和元数据服务，并逐人授权。双节点 Hysteria 2 使用另一套客户端配置。
 
 ## 准备一台新实例
 
-按[主指南](实操指南.md)核对 AWS 账户计划、创建 Ubuntu Lightsail 实例并绑定同区域的静态 IPv4。以下操作面向新建、由自己独占的 Ubuntu 实例，使用 IPv4 转发。把公网 SSH 限制在自己的管理来源，确认控制台的 SSH 恢复通道可用。在 Lightsail 网络防火墙为客户端开放 UDP 51820，如系统启用了防火墙，也要放行相同端口。新部署用 51820 时可与主指南的 24402 并存。
+按 [AWS Lightsail 指南](实操指南.md)新建独立 Ubuntu 实例，绑定同区域静态 IPv4。将公网 SSH 限制在管理来源，确认控制台的 SSH 恢复通道可用。在 Lightsail 防火墙和已启用的主机防火墙中放行 UDP 51820。
 
-在服务器的终端执行以下程序和状态检查。如果已有 wg0、同名配置、同一端口的服务或与示例重叠的网段，先选其他接口名、端口或隧道网段，再相应调整全部步骤。
+在服务器终端检查默认路由、接口、端口和已有配置。如已有 `wg0`、同名配置、端口冲突或网段重叠，请选用其他接口名、端口或隧道网段，并同步调整后续步骤。
 
 ```bash
 sudo -i
@@ -68,8 +70,12 @@ AllowedIPs = 10.203.40.2/32
 | 路由 / Allowed IPs | 0.0.0.0/0 |
 | 保活 / Persistent keepalive | 25 秒，适用于位于 NAT 后且需保持映射的设备 |
 
-启用备用设备的隧道，打开 [AWS 出口查询](https://checkip.amazonaws.com)。结果应等于控制台中的该实例的静态 IPv4。再到服务器执行 `wg show wg0`，确认最近握手时间及接收、发送字节都已更新。Wi-Fi 和蜂窝数据可各测一次。示例只接管 IPv4；需要 IPv6 也经过隧道时，须另行配置 IPv6 转发、路由和相应测试。
+启用备用设备的隧道，打开 [AWS 出口查询](https://checkip.amazonaws.com)。结果应等于控制台中的该实例的静态 IPv4。再到服务器执行 `wg show wg0`，确认最近握手时间及接收、发送字节都已更新。Wi-Fi 和蜂窝数据可各测一次。示例只接管 IPv4。需要 IPv6 也经过隧道时，须另行配置 IPv6 转发、路由和相应测试。
 
-确认有效后，可用 `systemctl enable wg-quick@wg0` 设置该云实例启动时恢复服务。第二台设备使用新密钥及 10.203.40.3/32，在服务端增加另一段 Peer 并用 `wg syncconf wg0 <(wg-quick strip wg0)` 在 root 的 Bash 中应用，保留已有会话。若撤销本次实验，先用 `systemctl disable --now wg-quick@wg0` 撤掉本接口的规则，关闭本次新增的 UDP 入站规则。仅当本机其他服务均无需 IPv4 转发时才恢复原转发值。若要结束云资源计费，再按主指南处理实例及静态 IP。
+## 维护和停用
+
+- **开机恢复**。验证通过后，可用 `systemctl enable wg-quick@wg0` 设置云实例启动时恢复服务。
+- **添加设备**。第二台设备使用新密钥及 `10.203.40.3/32`。在服务端增加另一段 Peer，在 root 的 Bash 中用 `wg syncconf wg0 <(wg-quick strip wg0)` 应用。
+- **停用**。用 `systemctl disable --now wg-quick@wg0` 撤掉本接口的规则，关闭本次新增的 UDP 入站规则。仅在其他服务都无需 IPv4 转发时恢复原转发值。按[云资源停用步骤](实操指南.md#6-计费换证和停用)处理不再使用的实例及静态 IP。
 
 [WireGuard 官方快速入门](https://www.wireguard.com/quickstart/) · [Ubuntu 的默认网关配置说明](https://ubuntu.com/server/docs/how-to/wireguard-vpn/vpn-as-the-default-gateway/)

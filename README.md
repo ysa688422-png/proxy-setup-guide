@@ -1,43 +1,29 @@
 # 双节点代理配置指南
 
-这份指南演示如何为两个云节点配置 Hysteria 2，并在同一个客户端中选择出口。区域 A 和区域 B 代表自行选择的两个地区。端口、证书名称与地址字段均为示例，仓库不提供可直接连接的节点。
+以两台 Ubuntu 云主机为例，在 FlClash 中导入一份 Hysteria 2 配置，就能手动选择区域 A 或 B 的出口，也能在首选节点不可用时自动切换。
 
-## 从哪里开始
+**[服务端 YAML](examples/hysteria-server.yaml) · [FlClash 双节点 YAML](examples/flclash.yaml) · [Shadowrocket 导入示例](docs/实操指南.md#shadowrocket)**
 
-| 使用方式 | 文档 |
+仓库只提供教程和空白模板。请把模板复制到仓库外再填写。含口令的配置、分享链接和二维码请勿公开。
+
+## 选择起点
+
+| 你要做什么 | 从这里开始 |
 | --- | --- |
-| 先选云厂商或规划到期后怎么衔接（AWS / Azure / GCP） | [云厂商方案对比与衔接策略](docs/云厂商方案对比.md) |
-| 使用 AWS Lightsail | [中文实操指南](docs/实操指南.md) |
-| 使用 Microsoft Azure | [Azure 实操指南](docs/Azure实操指南.md) |
-| 使用 Google Cloud | [GCP 实操指南](docs/GCP实操指南.md) |
-| 由 AI 协助执行 | [AI 执行手册](AI-RUNBOOK.md) |
-| 从一台服务器开始 | [WireGuard 单节点教程](docs/WireGuard.md) |
-| 下载空白模板 | [Hysteria 2 服务端模板](examples/hysteria-server.yaml) · [FlClash 双节点模板](examples/flclash.yaml) |
+| 比较费用、计划迁移 | [云厂商方案对比](docs/云厂商方案对比.md) |
+| 新建两台云主机 | [AWS Lightsail](docs/实操指南.md) · [Microsoft Azure](docs/Azure实操指南.md) · [Google Cloud](docs/GCP实操指南.md) |
+| 已有支持公网 IPv4 和 UDP 的 Ubuntu 主机 | [安装 Hysteria 2 服务端](docs/实操指南.md#3-安装-hysteria-2-服务端) |
+| 已部署节点，准备连接设备 | [导入客户端](docs/实操指南.md#4-导入客户端) · [验证出口和自动切换](docs/实操指南.md#5-验证出口和自动切换) |
+| 只需一个出口，打算用 WireGuard | [WireGuard 单节点指南](docs/WireGuard.md) |
+| 由 AI 协助部署或检查 | [执行手册](AI-RUNBOOK.md) · [故障排查](AI-RUNBOOK.md#6-故障排查) |
 
-## 架构
+## 核对两端配置
 
-```text
-iPhone / iPad / Mac（Shadowrocket）     Windows / Android / Mac（FlClash）
-                        │                     │
-                        └──── 一份双节点配置 ──┘
-                                   │
-                    ┌──────────────┴──────────────┐
-               区域 A 静态 IPv4              区域 B 静态 IPv4
-            Hysteria 2 · UDP 24401        Hysteria 2 · UDP 24402
-                    │                              │
-               区域 A 公网出口               区域 B 公网出口
-```
+区域 A 和 B 代表自选的两个地区。先验证一台主机，再部署另一台。每个节点单独生成口令和证书，服务端、云防火墙和客户端使用一致的端口。
 
-单节点教程使用 WireGuard，双节点示例使用 Hysteria 2。两种方案可以单独使用，请为各自的客户端选择对应格式的配置。
+| 节点 | 示例 UDP 端口 | 证书名称（SNI） | 在客户端模板中填写 |
+| --- | --- | --- | --- |
+| 区域 A | `24401` | `a.example.invalid` | `NODE_A_` 开头的公网 IPv4、口令和证书指纹 |
+| 区域 B | `24402` | `b.example.invalid` | `NODE_B_` 开头的公网 IPv4、口令和证书指纹 |
 
-## 搭建顺序
-
-1. **准备账户。** 在 AWS 完成开户和 MFA，确认账户计划、预算及要创建的实例数。
-2. **先跑通一地。** 在 Lightsail 创建一台 Ubuntu 实例，绑定同区域的静态 IPv4，配置 SSH 管理入口和该节点需要的 UDP 端口。
-3. **部署第二地。** 在另一地区重复部署，每个节点分别生成口令和证书，通过已验证的 SSH 连接取得证书指纹。
-4. **一次导入。** 将两个静态地址、端口、口令及指纹填入私有配置，分发到自己的设备。在客户端里逐一选中区域 A、区域 B，各发起一次新请求，核对实际出口。
-5. **长期维护。** 保管凭据和证书到期日。每次更新先在备用设备验证，再切换日常连接。要按人暂停服务或统计用量，可在两地另接独立账号认证和服务端计量。
-
-## 使用前检查
-
-请先核对所选云厂商的区域、套餐和流量计费规则。把模板复制到仓库外的私有目录再填写，逐个验证出口和证书指纹。已填写的配置、二维码和带凭据的链接都应保密。
+在备用设备上分别选择两个节点，核对出口 IP，再单独测试自动切换。Shadowrocket 的两条分享链接只包含节点信息，自动切换策略需在客户端另行设置。
