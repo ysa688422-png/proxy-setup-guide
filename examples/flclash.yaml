@@ -1,4 +1,4 @@
-# 一次导入两条线路。先填写每个地区的公网 IPv4、独立口令和证书 SHA-256。
+# 复制到仓库外填写。按需保留节点，并同步调整下方手动选择和自动切换列表。
 mixed-port: 7890
 allow-lan: false
 mode: rule
@@ -21,14 +21,22 @@ proxies:
     sni: b.example.invalid
     fingerprint: "NODE_B_PIN_SHA256"
     skip-cert-verify: false
+  - name: 区域 C
+    type: hysteria2
+    server: "NODE_C_PUBLIC_IPV4"
+    port: 24403
+    password: "NODE_C_PASSWORD"
+    sni: c.example.invalid
+    fingerprint: "NODE_C_PIN_SHA256"
+    skip-cert-verify: false
 
 proxy-groups:
   - name: 线路选择
     type: select
-    proxies: [自动切换, 区域 A, 区域 B]
+    proxies: [自动切换, 区域 A, 区域 B, 区域 C]
   - name: 自动切换
     type: fallback
-    proxies: [区域 A, 区域 B]
+    proxies: [区域 A, 区域 B, 区域 C]
     url: https://cp.cloudflare.com/generate_204
     interval: 120
     expected-status: 204

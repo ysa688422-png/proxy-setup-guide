@@ -1,23 +1,23 @@
-# Microsoft Azure 双节点配置
+# 备选平台 · Microsoft Azure
 
-[返回首页](../README.md) · [云厂商方案对比](云厂商方案对比.md) · [服务端模板](../examples/hysteria-server.yaml) · [客户端模板](../examples/flclash.yaml)
+[返回首页](../README.md) · [AWS Lightsail 主指南](实操指南.md) · [云厂商方案对比](云厂商方案对比.md) · [服务端模板](../examples/hysteria-server.yaml) · [客户端模板](../examples/flclash.yaml)
 
-先在区域 B 创建一台 Ubuntu 虚拟机，验证出口后，再在区域 A 重复操作。两个区域都由你选择。
+如果选择 Azure，用本页的虚拟机和网络安全组步骤替代主指南的 Lightsail 建机步骤。先在自选区域 A 验证一台主机，再按需要添加 B、C 或更多节点。
 
 ## 1. 核对订阅和预算
 
 首次使用可从 [Azure 注册页](https://azure.microsoft.com/free/) 按提示完成验证并启用多重身份验证（MFA）。已有订阅可直接登录 [Azure Portal](https://portal.azure.com/)。
 
-在 **Cost Management + Billing** 核对订阅类型、抵用金期限、适用规格和消费上限。把两台虚拟机的运行时长合并计算，单独核对托管磁盘、公网 IPv4 和出站流量。在 **Cost Management → Budgets** 设置预算提醒。切换为按量付费前，重新确认优惠和消费上限是否变化。
+在 **Cost Management + Billing** 核对订阅类型、抵用金期限、适用规格和消费上限。按所选规格逐台计算虚拟机运行费用，单独核对托管磁盘、公网 IPv4 和出站流量。在 **Cost Management → Budgets** 设置预算提醒。切换为按量付费前，重新确认优惠和消费上限是否变化。
 
 ## 2. 创建虚拟机
 
 进入 **Virtual machines → Create → Azure virtual machine**，依次选择以下设置。
 
-| 配置项 | 区域 B 示例 |
+| 配置项 | 区域 A 示例 |
 | --- | --- |
-| Resource group | 新建独立资源组，如 `rg-demo-b`，便于核对费用和清理资源 |
-| Region | 选择区域 B，记下控制台显示的区域名称 |
+| Resource group | 新建独立资源组，如 `rg-demo-a`，便于核对费用和清理资源 |
+| Region | 选择区域 A，记下控制台显示的区域名称 |
 | Image | Ubuntu Server 24.04 LTS - x64 Gen2 |
 | Size | 比较 `Standard_B1s` 和 `Standard_B2ats_v2` 在该区域的可用性、价格和适用优惠 |
 | Authentication type | SSH public key。生成新密钥对或使用已有公钥，私钥保存在本地私有目录 |
@@ -35,8 +35,9 @@
 | --- | --- | --- | --- |
 | 区域 A | `24401` | `Allow-Hysteria2-UDP-24401` | `a.example.invalid` |
 | 区域 B | `24402` | `Allow-Hysteria2-UDP-24402` | `b.example.invalid` |
+| 区域 C | `24403` | `Allow-Hysteria2-UDP-24403` | `c.example.invalid` |
 
-为当前节点填写对应的目标端口和规则名。**Protocol** 选 `UDP`，**Action** 选 `Allow`。**Source port ranges** 填 `*`，**Destination** 选 `Any`。固定来源可在 **Source → IP Addresses** 填入客户端公网 IP。仅在确实需要允许任意来源时选 `Any`。
+每台主机只添加自己的规则，端口与该主机的服务端配置一致。**Protocol** 选 `UDP`，**Action** 选 `Allow`。**Source port ranges** 填 `*`，**Destination** 选 `Any`。固定来源可在 **Source → IP Addresses** 填入客户端公网 IP。仅在确实需要允许任意来源时选 `Any`。
 
 选择 **Add** 保存，在 **Overview** 页记下该实例的 **Public IP address**。
 
@@ -50,8 +51,8 @@
    ```
 
 1. 按[安装 Hysteria 2 服务端](实操指南.md#3-安装-hysteria-2-服务端)生成独立证书与口令，填写服务端模板。启用了 UFW 时，同步放行该节点的 UDP 端口。
-2. 核对区域 B 的实际出口。通过后，按本页步骤部署区域 A，使用对应的端口和证书名称。
-3. [导入客户端](实操指南.md#4-导入客户端)，再[验证出口和自动切换](实操指南.md#5-验证出口和自动切换)。
+2. 核对区域 A 的出口与该虚拟机的公网 IPv4 是否一致。如需增加节点，逐台重复上面的步骤，使用各自的证书、口令和对应端口。
+3. 按实际节点数填写一份客户端配置，移除未部署的节点及其分组引用。[导入客户端](实操指南.md#4-导入客户端)后分别核对出口，有备用节点时再[验证自动切换](实操指南.md#5-验证出口和自动切换)。
 
 ## 5. 查账和停用
 

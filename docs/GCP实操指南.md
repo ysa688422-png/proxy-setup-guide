@@ -1,8 +1,8 @@
-# Google Cloud 双节点配置
+# 备选平台 · Google Cloud
 
-[返回首页](../README.md) · [云厂商方案对比](云厂商方案对比.md) · [服务端模板](../examples/hysteria-server.yaml) · [客户端模板](../examples/flclash.yaml)
+[返回首页](../README.md) · [AWS Lightsail 主指南](实操指南.md) · [云厂商方案对比](云厂商方案对比.md) · [服务端模板](../examples/hysteria-server.yaml) · [客户端模板](../examples/flclash.yaml)
 
-本例使用 Compute Engine 和 Standard 网络层级。先在区域 B 部署一台 Ubuntu 主机，验证出口后，再部署区域 A。
+如果选择 Google Cloud，用本页的 Compute Engine 和 VPC 防火墙步骤替代主指南的 Lightsail 建机步骤。先在自选区域 A 验证一台 Ubuntu 主机，再按需要添加 B、C 或更多节点。
 
 ## 1. 核对项目和预算
 
@@ -14,12 +14,13 @@
 
 ## 2. 配置 VPC 防火墙
 
-使用网络标签将 UDP 入站规则限定到对应实例。进入 **VPC network → Firewall → Create firewall rule**，为区域 B 创建规则。部署区域 A 时，再用另一行的参数创建规则。
+使用网络标签将 UDP 入站规则限定到对应实例。进入 **VPC network → Firewall → Create firewall rule**，只为要部署的节点创建相应规则。
 
 | 节点 | Name | Target tags | UDP 端口 | 证书名称（SNI） |
 | --- | --- | --- | --- | --- |
 | 区域 A | `allow-hy2-a-udp-24401` | `hy2-a` | `24401` | `a.example.invalid` |
 | 区域 B | `allow-hy2-b-udp-24402` | `hy2-b` | `24402` | `b.example.invalid` |
+| 区域 C | `allow-hy2-c-udp-24403` | `hy2-c` | `24403` | `c.example.invalid` |
 
 1. **Direction of traffic** 选 `Ingress`，**Action on match** 选 `Allow`。
 2. **Targets** 选 `Specified target tags`，填入表中对应的标签。
@@ -30,12 +31,12 @@
 
 进入 **Compute Engine → VM instances → Create instance**。
 
-| 配置项 | 区域 B 示例 |
+| 配置项 | 区域 A 示例 |
 | --- | --- |
-| Name & Region | 为实例命名，选择区域 B，记录区域 ID |
+| Name & Region | 为实例命名，选择区域 A，记录区域 ID |
 | Machine configuration | E2 系列的 `e2-micro`。核对实例规格、区域可用性和费用 |
 | OS and storage → Change | Ubuntu 24.04 LTS（x86/64），Standard persistent disk，示例容量 10～20 GB |
-| Networking → Network tags | `hy2-b`，与该节点的防火墙规则一致 |
+| Networking → Network tags | `hy2-a`，与该节点的防火墙规则一致 |
 | Network interfaces → default → External IPv4 address | 可选临时地址（Ephemeral）或预留静态地址（Static）。核对在用与闲置费用，地址变化后同步更新客户端 |
 | Network interfaces → Network Service Tier | 本例选择 `Standard`，确认外部地址和网络层级匹配 |
 
@@ -44,9 +45,9 @@
 ## 4. 安装服务端并验证
 
 1. 在实例列表选择 **SSH** 打开终端，或使用 `gcloud compute ssh` 或已配置的 SSH 密钥登录。
-2. 按[安装 Hysteria 2 服务端](实操指南.md#3-安装-hysteria-2-服务端)生成独立证书和口令，填写服务端模板并验证区域 B 的出口。
-3. 为区域 A 重复上述操作，使用 `hy2-a` 标签、对应的端口和证书名称。
-4. [导入客户端](实操指南.md#4-导入客户端)，再[验证出口和自动切换](实操指南.md#5-验证出口和自动切换)。使用临时地址时，以实例当前的外部 IPv4 为准。
+2. 按[安装 Hysteria 2 服务端](实操指南.md#3-安装-hysteria-2-服务端)生成独立证书和口令，填写服务端模板并验证区域 A 的出口。
+3. 如需增加节点，逐台重复上述步骤。每台主机使用对应的网络标签和端口，单独生成证书与口令。
+4. 按实际节点数填写一份客户端配置，移除未部署的节点及其分组引用。[导入客户端](实操指南.md#4-导入客户端)后逐一核对出口与实例当前的外部 IPv4，有备用节点时再[验证自动切换](实操指南.md#5-验证出口和自动切换)。
 
 ## 5. 查账和停用
 

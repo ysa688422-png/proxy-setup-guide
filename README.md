@@ -1,29 +1,30 @@
-# 双节点代理配置指南
+# AWS Lightsail 多节点部署指南
 
-以两台 Ubuntu 云主机为例，在 FlClash 中导入一份 Hysteria 2 配置，就能手动选择区域 A 或 B 的出口，也能在首选节点不可用时自动切换。
+用一台 Ubuntu 实例跑通 Hysteria 2，再按需增加备用出口。示例使用 A、B、C 三个节点，同一份 FlClash 配置可以手动选线路，也可以按顺序自动切换。
 
-**[服务端 YAML](examples/hysteria-server.yaml) · [FlClash 双节点 YAML](examples/flclash.yaml) · [Shadowrocket 导入示例](docs/实操指南.md#shadowrocket)**
+**[从 AWS 控制台开始](docs/实操指南.md) · [已有线路，只加节点](docs/实操指南.md#增加节点) · [排查故障](AI-RUNBOOK.md#6-故障排查)**
 
-仓库只提供教程和空白模板。请把模板复制到仓库外再填写。含口令的配置、分享链接和二维码请勿公开。
+## 在 AWS 上完成一次部署
 
-## 选择起点
+| 步骤 | 做什么 | 完成标志 |
+| --- | --- | --- |
+| 1 | [核对预算，创建实例](docs/实操指南.md#1-准备-aws-账户和云主机) | 确认区域、套餐和流量额度，可以通过 SSH 管理实例 |
+| 2 | [绑定静态 IPv4，配置防火墙](docs/实操指南.md#2-绑定静态-ipv4-并配置防火墙) | 地址与实例对应，UDP 规则匹配当前节点 |
+| 3 | [配置服务端](docs/实操指南.md#3-安装-hysteria-2-服务端) | 服务正常运行，端口、证书和口令逐台核对 |
+| 4 | [导入客户端](docs/实操指南.md#4-导入客户端) | 一份配置中可以选中每条已部署的线路 |
+| 5 | [验证出口和切换](docs/实操指南.md#5-验证出口和自动切换) | 每个出口与预期相符，备用线路能接手新请求 |
+| 6 | [查账、换证或停用](docs/实操指南.md#6-计费换证和停用) | 记录到期日，复核未使用的资源和费用 |
 
-| 你要做什么 | 从这里开始 |
-| --- | --- |
-| 比较费用、计划迁移 | [云厂商方案对比](docs/云厂商方案对比.md) |
-| 新建两台云主机 | [AWS Lightsail](docs/实操指南.md) · [Microsoft Azure](docs/Azure实操指南.md) · [Google Cloud](docs/GCP实操指南.md) |
-| 已有支持公网 IPv4 和 UDP 的 Ubuntu 主机 | [安装 Hysteria 2 服务端](docs/实操指南.md#3-安装-hysteria-2-服务端) |
-| 已部署节点，准备连接设备 | [导入客户端](docs/实操指南.md#4-导入客户端) · [验证出口和自动切换](docs/实操指南.md#5-验证出口和自动切换) |
-| 只需一个出口，打算用 WireGuard | [WireGuard 单节点指南](docs/WireGuard.md) |
-| 由 AI 协助部署或检查 | [执行手册](AI-RUNBOOK.md) · [故障排查](AI-RUNBOOK.md#6-故障排查) |
+## 下载空白模板
 
-## 核对两端配置
+- **每台服务器一份**　[Hysteria 2 服务端配置](examples/hysteria-server.yaml)。每台实例分别设置端口、口令和证书。
+- **客户端一份**　[FlClash 配置](examples/flclash.yaml)。手动选择 A、B、C，或选“自动切换”。只用部分节点时，按[配置说明](docs/实操指南.md#flclash)删去未部署项。
+- **苹果设备**　[Shadowrocket 导入与检查](docs/实操指南.md#shadowrocket)。更新已有配置时保留原有分流规则。
 
-区域 A 和 B 代表自选的两个地区。先验证一台主机，再部署另一台。每个节点单独生成口令和证书，服务端、云防火墙和客户端使用一致的端口。
+模板里没有可用的服务器地址和凭据。请在仓库外填写配置，勿公开已填文件、分享链接、二维码或私钥。
 
-| 节点 | 示例 UDP 端口 | 证书名称（SNI） | 在客户端模板中填写 |
-| --- | --- | --- | --- |
-| 区域 A | `24401` | `a.example.invalid` | `NODE_A_` 开头的公网 IPv4、口令和证书指纹 |
-| 区域 B | `24402` | `b.example.invalid` | `NODE_B_` 开头的公网 IPv4、口令和证书指纹 |
+## 其他入口
 
-在备用设备上分别选择两个节点，核对出口 IP，再单独测试自动切换。Shadowrocket 的两条分享链接只包含节点信息，自动切换策略需在客户端另行设置。
+[执行手册](AI-RUNBOOK.md) · [空白验收表](AI-RUNBOOK.md#7-验收记录) · [WireGuard 单节点](docs/WireGuard.md)
+
+需要替换云平台时，再看[费用与迁移对比](docs/云厂商方案对比.md)、[Azure 附录](docs/Azure实操指南.md)或 [Google Cloud 附录](docs/GCP实操指南.md)。
